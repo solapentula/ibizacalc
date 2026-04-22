@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IbizaCalc v3.3.1 — BDSM</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --ink: #0f1419;
+    --ink-soft: #3d4852;
+    --muted: #8892a0;
+    --line: #dfe3e8;
+    --accent: #c8102e;
+    --accent-soft: #fdecef;
+    --warn: #b45309;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+    --serif: 'Georgia', 'Times New Roman', serif;
+    --sans: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.5; padding: 24px 16px 60px; min-height: 100vh; }
+  .container { max-width: 960px; margin: 0 auto; }
+
+  header { border-bottom: 3px double var(--ink); padding-bottom: 20px; margin-bottom: 24px; }
+  header .kicker { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  header h1 { font-family: var(--serif); font-size: 30px; font-weight: 700; letter-spacing: -0.5px; }
+  header p { color: var(--ink-soft); font-size: 14px; margin-top: 6px; }
+
+  .mode-toggle { display: flex; gap: 0; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 4px; max-width: 360px; }
+  .mode-toggle button { flex: 1; padding: 10px 16px; border: none; background: transparent; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 1px; cursor: pointer; border-radius: 3px; color: var(--ink-soft); transition: all 0.2s; }
+  .mode-toggle button.active { background: var(--ink); color: #fff; }
+  .mode-toggle button:hover:not(.active) { background: var(--bg); }
+  .mode-info { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+  .mode-info strong { color: var(--ink); }
+
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 22px; }
+  .panel h2 { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .field input, .field select { width: 100%; padding: 10px 12px; font-family: var(--mono); font-size: 14px; border: 1px solid var(--line); border-radius: 3px; background: #fafbfc; color: var(--ink); transition: all 0.15s; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px var(--accent-soft); }
+  .field input:disabled, .field select:disabled { background: #eef0f3; color: var(--muted); cursor: not-allowed; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .population-badge { display: inline-block; font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 2px; text-transform: uppercase; letter-spacing: 1px; margin-top: 6px; }
+  .pop-bayi { background: #e0f2fe; color: #075985; }
+  .pop-anak { background: #fef3c7; color: #92400e; }
+  .pop-dewasa { background: #dcfce7; color: #14532d; }
+
+  .auto-calc-banner { background: #eff6ff; border-left: 3px solid #2563eb; padding: 10px 12px; margin-bottom: 14px; font-size: 12px; color: #1e3a8a; border-radius: 2px; }
+  .auto-calc-banner strong { display: block; margin-bottom: 3px; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .drug-entry { border: 1px solid var(--line); border-radius: 3px; padding: 14px; margin-bottom: 10px; background: #fafbfc; position: relative; border-left-width: 4px; }
+  .drug-entry .drug-title { font-family: var(--serif); font-size: 16px; font-weight: 700; margin-bottom: 6px; color: var(--ink); }
+  .drug-entry .remove-btn { position: absolute; top: 10px; right: 10px; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 4px 8px; }
+  .drug-entry .remove-btn:hover { color: var(--accent); }
+
+  .btn { display: inline-block; padding: 11px 18px; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; border: 1px solid var(--ink); border-radius: 3px; background: var(--surface); color: var(--ink); cursor: pointer; transition: all 0.15s; }
+  .btn:hover { background: var(--ink); color: var(--surface); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #9a0c24; border-color: #9a0c24; color: #fff; }
+  .btn-block { width: 100%; }
+  .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+
+  #preview-section { margin-top: 32px; }
+  #preview-section h2 { font-family: var(--mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+
+  .a4-sheet { background: white; width: 100%; max-width: 794px; margin: 0 auto; padding: 12mm; border: 1px solid var(--line); box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+  .sheet-header { border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .sheet-header .title { font-family: var(--serif); font-size: 14px; font-weight: 700; }
+  .sheet-header .patient-info { font-family: var(--mono); font-size: 10px; color: #333; text-align: right; }
+
+  .label-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .drug-label { border: 1.5px dashed #555; padding: 10px; background: white; page-break-inside: avoid; break-inside: avoid; border-top-width: 5px; border-top-style: solid; }
+  .drug-label .header { border-bottom: 1.5px solid #000; padding-bottom: 6px; margin-bottom: 6px; }
+  .drug-label .drug-name { font-family: var(--serif); font-size: 14px; font-weight: 700; color: #000; line-height: 1.2; }
+  .drug-label .concentration { font-family: var(--mono); font-size: 9px; color: #444; margin-top: 2px; }
+  .drug-label .meta { font-family: var(--mono); font-size: 8px; color: #666; margin-top: 3px; display: flex; justify-content: space-between; }
+  .drug-label table { width: 100%; border-collapse: collapse; margin-top: 4px; font-family: var(--mono); }
+  .drug-label table th, .drug-label table td { border: 0.5px solid #888; padding: 4px 4px; text-align: center; }
+  .drug-label table th { background: #e8e8e8; font-weight: 700; text-transform: uppercase; font-size: 8px; padding: 3px 4px; }
+  .drug-label table td { font-size: 13px; font-weight: 700; color: #000; }
+  .drug-label table td.dose-cell { background: #fafafa; }
+  .drug-label .range-note { font-family: var(--mono); font-size: 7.5px; color: #555; margin-top: 4px; font-style: italic; }
+  .drug-label .loading { font-family: var(--mono); font-size: 9px; color: var(--accent); margin-top: 4px; font-weight: 700; background: #fff5f7; padding: 3px 5px; border-radius: 2px; }
+  .drug-label .ibiza-stamp { font-family: var(--mono); font-size: 7px; color: #888; text-align: right; margin-top: 4px; padding-top: 3px; border-top: 0.5px dotted #bbb; letter-spacing: 0.5px; }
+
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 13px; border: 1px dashed var(--line); border-radius: 4px; }
+
+  .disclaimer { margin-top: 30px; padding: 14px; background: #fffbeb; border-left: 3px solid var(--warn); font-size: 12px; color: #78350f; line-height: 1.5; }
+  .disclaimer strong { color: var(--warn); }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .no-print { display: none !important; }
+    #preview-section { margin: 0; }
+    #preview-section h2 { display: none; }
+    .a4-sheet { box-shadow: none; border: none; max-width: 100%; padding: 8mm; }
+    .drug-label { border-color: #000; }
+    @page { size: A4; margin: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header class="no-print">
+    <div class="kicker">◆ IbizaCalc v3.3.1</div>
+    <h1>Balinesthesia Drugs Mal-malan (BDSM)</h1>
+    <p><em>"All we have to decide is what to do with the time that is given to us".</em> — Gandalf the White</p>
+  </header>
+
+  <div class="no-print">
+    <div class="mode-toggle">
+      <button id="mode-mot" class="active" onclick="setMode('MOT')">▣ MOT</button>
+      <button id="mode-ibs" onclick="setMode('IBS')">▣ IBS</button>
+    </div>
+    <div class="mode-info" id="mode-info">
+      <strong>MOT</strong> — Modular Operating Theater (bedah jantung).
+    </div>
+  </div>
+
+  <div class="layout no-print">
+    <div class="panel">
+      <h2>◇ Data Pasien</h2>
+      <div class="field">
+        <label for="patient-name">Nama / ID Pasien (opsional)</label>
+        <input type="text" id="patient-name" placeholder="Mis. Tn. A / RM 12345">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="weight">Berat Badan (kg)</label>
+          <input type="number" id="weight" step="0.1" min="0.5" max="200" placeholder="70">
+        </div>
+        <div class="field">
+          <label>Kategori</label>
+          <div id="population" style="padding: 10px 0;">
+            <span style="color: var(--muted); font-size: 12px;">— isi berat badan —</span>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="operation-date">Tanggal / Kamar OK</label>
+        <input type="text" id="operation-date" placeholder="Mis. 10/04/2026 — OK 3">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>◇ Tambahkan Obat</h2>
+      <div class="field">
+        <label for="drug-select">Jenis Obat</label>
+        <select id="drug-select">
+          <option value="">— Pilih obat —</option>
+          <option value="norepinephrine">Norepinephrine</option>
+          <option value="epinephrine">Epinephrine (Adrenaline)</option>
+          <option value="dobutamine">Dobutamine</option>
+          <option value="dopamine">Dopamine</option>
+          <option value="milrinone">Milrinone</option>
+          <option value="nitroglycerin">Nitroglycerin (NTG)</option>
+          <option value="propofol">Propofol</option>
+          <option value="dexmedetomidine">Dexmedetomidine</option>
+        </select>
+      </div>
+      <div id="auto-calc-info"></div>
+      <div class="row">
+        <div class="field">
+          <label for="drug-amount">Jumlah Obat</label>
+          <input type="number" id="drug-amount" step="0.01" placeholder="4">
+        </div>
+        <div class="field">
+          <label for="drug-unit">Satuan</label>
+          <select id="drug-unit">
+            <option value="mg">mg</option>
+            <option value="mcg">mcg</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="dilution">Diencerkan dalam spuit (mL)</label>
+        <input type="number" id="dilution" step="1" min="1" max="100" placeholder="50" value="50">
+      </div>
+      <button class="btn btn-primary btn-block" onclick="addDrug()">+ Tambah ke Label</button>
+    </div>
+  </div>
+
+  <div class="panel no-print" style="margin-top: 24px;">
+    <h2>◇ Daftar Obat Ditambahkan (<span id="drug-count">0</span>)</h2>
+    <div id="drug-list">
+      <div class="empty-state">Belum ada obat ditambahkan</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="generatePreview()">⬇ Generate Label</button>
+      <button class="btn" onclick="clearAll()">Bersihkan Semua</button>
+    </div>
+  </div>
+
+  <div id="preview-section" style="display: none;">
+    <h2 class="no-print">◇ Pratinjau — Siap Cetak</h2>
+    <div class="btn-row no-print" style="margin-bottom: 16px;">
+      <button class="btn btn-primary" onclick="window.print()">🖨 Cetak / Simpan PDF</button>
+      <button class="btn" onclick="document.getElementById('preview-section').style.display='none'">Tutup Pratinjau</button>
+    </div>
+    <div id="preview-content"></div>
+  </div>
+
+  <div class="disclaimer no-print">
+    <strong>⚠ Disclaimer:</strong> Kalkulator ini adalah alat bantu. Semua hasil perhitungan <strong>wajib diverifikasi ulang</strong> oleh klinisi sebelum pemberian kepada pasien. Periksa ulang konsentrasi, kecepatan, dan kompatibilitas obat sesuai protokol institusi Anda. Belajar nae sama seniornya cara itung obat.
+  </div>
+</div>
+
+<script>
+const DRUG_COLORS = {
+  norepinephrine: "#dc2626",
+  epinephrine:    "#ea580c",
+  dobutamine:     "#2563eb",
+  dopamine:       "#7c3aed",
+  milrinone:      "#16a34a",
+  nitroglycerin:  "#ca8a04",
+  propofol:       "#a8956d",
+  dexmedetomidine:"#0d9488"
+};
+
+const DRUG_DB = {
+  norepinephrine: {
+    name: "Norepinephrine", unit: "mcg/kg/min",
+    defaultAmount: 4, defaultUnit: "mg",
+    pediatricAutoCalc: true,
+    ranges: {
+      MOT: {
+        bayi:   [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2],
+        anak:   [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2],
+        dewasa: [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2]
+      },
+      IBS: {
+        bayi:   [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2],
+        anak:   [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2],
+        dewasa: [0.05,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0]
+      }
+    },
+    notes: "Vasopresor α1 primer. Titrasi sesuai MAP target."
+  },
+  epinephrine: {
+    name: "Epinephrine", unit: "mcg/kg/min",
+    defaultAmount: 4, defaultUnit: "mg",
+    pediatricAutoCalc: true,
+    ranges: {
+      MOT: {
+        bayi:   [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2],
+        anak:   [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2],
+        dewasa: [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2]
+      },
+      IBS: {
+        bayi:   [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2],
+        anak:   [0.01,0.02,0.03,0.04,0.05,0.06,0.07,0.08,0.09,0.1,0.2],
+        dewasa: [0.05,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0]
+      }
+    },
+    notes: "Inotropik + vasopresor. Dosis rendah = β, tinggi = α."
+  },
+  dobutamine: {
+    name: "Dobutamine", unit: "mcg/kg/min",
+    defaultAmount: 250, defaultUnit: "mg",
+    ranges: {
+      MOT: { bayi:[2.5,5,7.5,10,15,20], anak:[2.5,5,7.5,10,15,20], dewasa:[2.5,5,7.5,10,15,20] },
+      IBS: { bayi:[2.5,5,7.5,10,15,20], anak:[2.5,5,7.5,10,15,20], dewasa:[2.5,5,7.5,10,15,20] }
+    },
+    notes: "Inotropik β1. Indikasi: gagal jantung, syok kardiogenik."
+  },
+  dopamine: {
+    name: "Dopamine", unit: "mcg/kg/min",
+    defaultAmount: 200, defaultUnit: "mg",
+    ranges: {
+      MOT: { bayi:[2,5,7.5,10,15,20], anak:[2,5,7.5,10,15,20], dewasa:[2,5,7.5,10,15,20] },
+      IBS: { bayi:[2,5,7.5,10,15,20], anak:[2,5,7.5,10,15,20], dewasa:[2,5,7.5,10,15,20] }
+    },
+    notes: "2-5: dopaminergik; 5-10: β1; >10: α."
+  },
+  milrinone: {
+    name: "Milrinone", unit: "mcg/kg/min",
+    defaultAmount: 10, defaultUnit: "mg",
+    ranges: {
+      MOT: { bayi:[0.25,0.375,0.5,0.625,0.75], anak:[0.25,0.375,0.5,0.625,0.75], dewasa:[0.25,0.375,0.5,0.625,0.75] },
+      IBS: { bayi:[0.25,0.375,0.5,0.625,0.75], anak:[0.25,0.375,0.5,0.625,0.75], dewasa:[0.25,0.375,0.5,0.625,0.75] }
+    },
+    notes: "Inodilator PDE3. Loading opsional.",
+    loading: "50 mcg/kg bolus (10 menit)"
+  },
+  nitroglycerin: {
+    name: "Nitroglycerin", unit: "mcg/kg/min",
+    defaultAmount: 50, defaultUnit: "mg",
+    ranges: {
+      MOT: { bayi:[0.25,0.5,1,2,3,5], anak:[0.25,0.5,1,2,3,5], dewasa:[0.1,0.5,1,2,3,5] },
+      IBS: { bayi:[0.25,0.5,1,2,3,5], anak:[0.25,0.5,1,2,3,5], dewasa:[0.1,0.5,1,2,3,5] }
+    },
+    notes: "Vasodilator. Gunakan set non-PVC bila memungkinkan."
+  },
+  propofol: {
+    name: "Propofol", unit: "mcg/kg/min",
+    defaultAmount: 500, defaultUnit: "mg",
+    ranges: {
+      MOT: { bayi:[50,100,150,200], anak:[50,100,150,200], dewasa:[50,100,150,200] },
+      IBS: { bayi:[50,100,150,200], anak:[50,100,150,200], dewasa:[50,100,150,200] }
+    },
+    notes: "TIVA / sedasi. Konsentrasi standar 10 mg/mL (1%)."
+  },
+  dexmedetomidine: {
+    name: "Dexmedetomidine", unit: "mcg/kg/jam",
+    defaultAmount: 200, defaultUnit: "mcg",
+    perHour: true,
+    ranges: {
+      MOT: { bayi:[0.2,0.4,0.6,0.8,1.0,1.2,1.4], anak:[0.2,0.4,0.6,0.8,1.0,1.2,1.4], dewasa:[0.2,0.4,0.6,0.8,1.0,1.2,1.4] },
+      IBS: { bayi:[0.2,0.4,0.6,0.8,1.0,1.2,1.4], anak:[0.2,0.4,0.6,0.8,1.0,1.2,1.4], dewasa:[0.2,0.4,0.6,0.8,1.0,1.2,1.4] }
+    },
+    notes: "Agonis α2. Sedasi tanpa depresi napas signifikan.",
+    loading: "1 mcg/kg dalam 10 menit (opsional)"
+  }
+};
+
+let currentMode = "MOT";
+let drugList = [];
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById("mode-mot").classList.toggle("active", mode === "MOT");
+  document.getElementById("mode-ibs").classList.toggle("active", mode === "IBS");
+  const info = document.getElementById("mode-info");
+  if (mode === "MOT") {
+    info.innerHTML = "<strong>MOT</strong> — Modular Operating Theater (bedah jantung).";
+  } else {
+    info.innerHTML = "<strong>IBS</strong> — Instalasi Bedah Sentral.";
+  }
+  renderDrugList();
+}
+
+function getPopulation(weight) {
+  if (!weight || weight <= 0) return null;
+  if (weight <= 10) return { key: "bayi", label: "BAYI", cls: "pop-bayi", range: "1–10 kg" };
+  if (weight <= 25) return { key: "anak", label: "ANAK", cls: "pop-anak", range: "10.1–25 kg" };
+  if (weight <= 150) return { key: "dewasa", label: "DEWASA", cls: "pop-dewasa", range: "25.1–150 kg" };
+  return null;
+}
+
+document.getElementById("weight").addEventListener("input", function() {
+  const w = parseFloat(this.value);
+  const pop = getPopulation(w);
+  const el = document.getElementById("population");
+  if (pop) {
+    el.innerHTML = `<span class="population-badge ${pop.cls}">● ${pop.label}</span><div style="font-size:11px;color:var(--muted);margin-top:4px;font-family:var(--mono);">${pop.range}</div>`;
+  } else {
+    el.innerHTML = `<span style="color: var(--muted); font-size: 12px;">— isi berat badan —</span>`;
+  }
+  updateAutoCalcInfo();
+});
+
+document.getElementById("drug-select").addEventListener("change", function() {
+  const drug = DRUG_DB[this.value];
+  if (drug) {
+    document.getElementById("drug-amount").value = drug.defaultAmount;
+    document.getElementById("drug-unit").value = drug.defaultUnit;
+  }
+  updateAutoCalcInfo();
+});
+
+function isPediatricAutoCalc(drugKey, weight) {
+  const drug = DRUG_DB[drugKey];
+  if (!drug || !drug.pediatricAutoCalc) return false;
+  const pop = getPopulation(weight);
+  if (!pop) return false;
+  return pop.key === "bayi" || pop.key === "anak";
+}
+
+function getPediatricDilution(weight) {
+  const mg = +(0.15 * weight).toFixed(3);
+  return { amount: mg, unit: "mg", dilution: 50 };
+}
+
+function updateAutoCalcInfo() {
+  const weight = parseFloat(document.getElementById("weight").value);
+  const drugKey = document.getElementById("drug-select").value;
+  const banner = document.getElementById("auto-calc-info");
+  const amountInput = document.getElementById("drug-amount");
+  const unitSelect = document.getElementById("drug-unit");
+  const dilutionInput = document.getElementById("dilution");
+
+  if (drugKey && weight && isPediatricAutoCalc(drugKey, weight)) {
+    const calc = getPediatricDilution(weight);
+    const drug = DRUG_DB[drugKey];
+    banner.innerHTML = `
+      <div class="auto-calc-banner">
+        <strong>⚙ Auto-calc Pediatrik</strong>
+        ${drug.name}: <b>${calc.amount} mg</b> dalam <b>50 mL</b><br>
+        Rumus: 0.15 × BB mg → <b>1 mL/jam = 0.05 mcg/kg/min</b>
+      </div>
+    `;
+    amountInput.value = calc.amount;
+    amountInput.disabled = true;
+    unitSelect.value = "mg";
+    unitSelect.disabled = true;
+    dilutionInput.value = 50;
+    dilutionInput.disabled = true;
+  } else {
+    banner.innerHTML = "";
+    amountInput.disabled = false;
+    unitSelect.disabled = false;
+    dilutionInput.disabled = false;
+  }
+}
+
+function addDrug() {
+  const weight = parseFloat(document.getElementById("weight").value);
+  const drugKey = document.getElementById("drug-select").value;
+  let amount = parseFloat(document.getElementById("drug-amount").value);
+  let unit = document.getElementById("drug-unit").value;
+  let dilution = parseFloat(document.getElementById("dilution").value);
+
+  if (!weight || weight <= 0) { alert("Masukkan berat badan pasien terlebih dahulu."); return; }
+  if (!drugKey) { alert("Pilih jenis obat."); return; }
+
+  if (isPediatricAutoCalc(drugKey, weight)) {
+    const calc = getPediatricDilution(weight);
+    amount = calc.amount;
+    unit = calc.unit;
+    dilution = calc.dilution;
+  }
+
+  if (!amount || amount <= 0) { alert("Masukkan jumlah obat."); return; }
+  if (!dilution || dilution <= 0) { alert("Masukkan volume pengenceran."); return; }
+
+  drugList.push({ drugKey, amount, unit, dilution });
+  renderDrugList();
+  document.getElementById("drug-select").value = "";
+  document.getElementById("drug-amount").value = "";
+  updateAutoCalcInfo();
+}
+
+function removeDrug(idx) {
+  drugList.splice(idx, 1);
+  renderDrugList();
+}
+
+function clearAll() {
+  if (drugList.length === 0) return;
+  if (confirm("Hapus semua obat dari daftar?")) {
+    drugList = [];
+    renderDrugList();
+    document.getElementById("preview-section").style.display = "none";
+  }
+}
+
+function renderDrugList() {
+  const el = document.getElementById("drug-list");
+  document.getElementById("drug-count").textContent = drugList.length;
+
+  if (drugList.length === 0) {
+    el.innerHTML = `<div class="empty-state">Belum ada obat ditambahkan</div>`;
+    return;
+  }
+  el.innerHTML = drugList.map((d, i) => {
+    const drug = DRUG_DB[d.drugKey];
+    const color = DRUG_COLORS[d.drugKey];
+    const totalMcg = amountInMcg(d.amount, d.unit);
+    const conc = totalMcg / d.dilution;
+    return `
+      <div class="drug-entry" style="border-left-color: ${color};">
+        <button class="remove-btn" onclick="removeDrug(${i})" title="Hapus">×</button>
+        <div class="drug-title" style="color: ${color};">${drug.name}</div>
+        <div style="font-family: var(--mono); font-size: 12px; color: var(--ink-soft);">
+          ${d.amount} ${d.unit} dalam ${d.dilution} mL → ${conc.toFixed(1)} mcg/mL
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function amountInMcg(amount, unit) {
+  return unit === "mg" ? amount * 1000 : amount;
+}
+
+function calcRatePerMin(dose, weight, concMcgPerMl) {
+  return (dose * weight * 60) / concMcgPerMl;
+}
+
+function calcRatePerHour(dose, weight, concMcgPerMl) {
+  return (dose * weight) / concMcgPerMl;
+}
+
+function generatePreview() {
+  const weight = parseFloat(document.getElementById("weight").value);
+  const patientName = document.getElementById("patient-name").value || "—";
+  const opDate = document.getElementById("operation-date").value || "—";
+
+  if (!weight) { alert("Masukkan berat badan pasien."); return; }
+  if (drugList.length === 0) { alert("Tambahkan minimal satu obat."); return; }
+
+  const pop = getPopulation(weight);
+  if (!pop) { alert("Berat badan di luar rentang (0.5–150 kg)."); return; }
+
+  const labelsHtml = drugList.map(d => buildLabel(d, weight, pop)).join("");
+
+  const html = `
+    <div class="a4-sheet">
+      <div class="sheet-header">
+        <div class="title">BDSM — Label Obat Syringe Pump <span style="font-family:var(--mono); font-size:10px; color:#666;">[${currentMode}]</span></div>
+        <div class="patient-info">
+          Pasien: <strong>${escapeHtml(patientName)}</strong><br>
+          BB: <strong>${weight} kg</strong> | ${pop.label}<br>
+          ${escapeHtml(opDate)}
+        </div>
+      </div>
+      <div class="label-grid">${labelsHtml}</div>
+      <div style="margin-top:10px; font-family: var(--mono); font-size: 8px; color: #666; text-align:center; border-top: 1px solid #ccc; padding-top:6px;">
+        Dihasilkan ${new Date().toLocaleString('id-ID')} — Mode ${currentMode} — verifikasi ulang sebelum pemberian
+      </div>
+    </div>
+  `;
+
+  document.getElementById("preview-content").innerHTML = html;
+  document.getElementById("preview-section").style.display = "block";
+  document.getElementById("preview-section").scrollIntoView({ behavior: "smooth" });
+}
+
+function buildLabel(d, weight, pop) {
+  const drug = DRUG_DB[d.drugKey];
+  const color = DRUG_COLORS[d.drugKey];
+  const totalMcg = amountInMcg(d.amount, d.unit);
+  const concMcgPerMl = totalMcg / d.dilution;
+
+  const doses = drug.ranges[currentMode][pop.key];
+
+  const rows = doses.map(dose => {
+    const rate = drug.perHour
+      ? calcRatePerHour(dose, weight, concMcgPerMl)
+      : calcRatePerMin(dose, weight, concMcgPerMl);
+    return `<tr><td class="dose-cell">${dose}</td><td>${rate.toFixed(2)}</td></tr>`;
+  }).join("");
+
+  const concDisplay = concMcgPerMl >= 1000
+    ? `${(concMcgPerMl/1000).toFixed(2)} mg/mL`
+    : `${concMcgPerMl.toFixed(1)} mcg/mL`;
+
+  const autoBadge = isPediatricAutoCalc(d.drugKey, weight)
+    ? `<div style="font-family:var(--mono);font-size:7px;color:#2563eb;margin-top:2px;font-weight:700;">⚙ AUTO-CALC PEDIATRIK (1 mL/jam = 0.05 mcg/kg/min)</div>`
+    : "";
+
+  // Compute loading dose rate for Dexmedetomidine
+  let loadingDisplay = drug.loading || "";
+  if (d.drugKey === "dexmedetomidine") {
+    // Loading 1 mcg/kg in 10 minutes
+    const loadingMcg = 1 * weight;                       // total mcg needed
+    const loadingVolume = loadingMcg / concMcgPerMl;     // mL needed
+    const loadingRate = loadingVolume * 6;               // mL/jam (10 min = 1/6 jam)
+    loadingDisplay = `1 mcg/kg dalam 10 menit → <b>${loadingRate.toFixed(1)} mL/jam</b> (vol ${loadingVolume.toFixed(2)} mL)`;
+  }
+
+  return `
+    <div class="drug-label" style="border-top-color: ${color}; background: ${hexToRgba(color, 0.04)};">
+      <div class="header">
+        <div class="drug-name" style="color: ${color};">${drug.name}</div>
+        <div class="concentration">${d.amount} ${d.unit} / ${d.dilution} mL&nbsp;&nbsp;•&nbsp;&nbsp;${concDisplay}</div>
+        ${autoBadge}
+        <div class="meta">
+          <span>BB: ${weight} kg</span>
+          <span>${pop.label} • ${currentMode}</span>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Dosis<br>(${drug.unit})</th>
+            <th>Laju Pump<br>(mL/jam)</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      ${drug.loading ? `<div class="loading">⚡ Loading: ${loadingDisplay}</div>` : ""}
+      <div class="range-note">${drug.notes}</div>
+      <div class="ibiza-stamp">IbizaCalc v3.3.1 — ${currentMode}</div>
+    </div>
+  `;
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+</script>
+
+</body>
+</html>
